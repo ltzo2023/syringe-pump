@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1d9e75">
+  <title>珠海莎尔注射泵</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="莎尔注射泵">
+  <link rel="stylesheet" href="style.css?v=20261210-speedlimit">
+</head>
+<body>
+  <!-- 顶部品牌栏 -->
+  <header class="topbar">
+    <div class="brand">珠海莎尔注射泵</div>
+    <div class="lang-switch">
+      <span id="langZh" class="lang-btn active">中</span>
+      <span id="langEn" class="lang-btn">EN</span>
+    </div>
+  </header>
+
+  <!-- 仪表盘 -->
+  <section class="dashboard">
+    <div class="dash-card">
+      <div class="dash-label" data-i18n="dash_pos">位置</div>
+      <div class="dash-value" id="dashPos">-- mm</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-label" data-i18n="dash_status">状态</div>
+      <div class="dash-value" id="dashStatus">停止</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-label" data-i18n="dash_dispensed">已注射量</div>
+      <div class="dash-value" id="dashDispensed">0 μL</div>
+    </div>
+    <div class="dash-card">
+      <div class="dash-label" data-i18n="dash_conn">连接</div>
+      <div class="dash-value" id="dashConn">未连接</div>
+    </div>
+  </section>
+
+  <!-- 页面容器 -->
+  <main class="page-container">
+    <!-- 控制页 -->
+    <section class="page active" id="page-control">
+      <div class="card">
+        <div class="card-title" data-i18n="conn_group">蓝牙连接</div>
+        <button class="btn primary full" id="btnConnect" data-i18n="connect">连接蓝牙</button>
+        <button class="btn full" id="btnDisconnect" data-i18n="disconnect">断开</button>
+        <div class="hint" id="connState">未连接</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-i18n="syringe_group">注射器</div>
+        <div class="field-row">
+          <label data-i18n="syringe">规格</label>
+          <select id="selSyringe"></select>
+        </div>
+        <div class="field-row">
+          <label data-i18n="syringe_id">内径(mm)</label>
+          <input type="number" id="inpId" step="0.01" value="14.70">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-i18n="speed_group">速度/流量</div>
+        <div class="field-row">
+          <label data-i18n="linear">线速度 mm/min</label>
+          <input type="radio" name="speedMode" id="radLinear" checked>
+        </div>
+        <div class="field-row">
+          <label data-i18n="flow">流量</label>
+          <input type="radio" name="speedMode" id="radFlow">
+        </div>
+        <div class="field-row">
+          <label data-i18n="speed_val">数值</label>
+          <input type="number" id="inpSpeed" step="0.001" value="60.0">
+          <span class="unit" id="speedUnit">mm/min</span>
+        </div>
+        <div class="field-row" id="flowCorrectionRow" style="display:none">
+          <label data-i18n="flow_correction_factor">校正系数</label>
+          <input type="number" id="inpFlowCorrectionFactor" step="0.0001" value="1.0000" readonly>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" data-i18n="ctrl_group">运动控制</div>
+        <div class="jog-row">
+          <button class="btn jog" id="btnCw" data-i18n="cw">正转</button>
+          <button class="btn jog ccw" id="btnCcw" data-i18n="ccw">反转</button>
+        </div>
+        <div class="jog-row">
+          <button class="btn stop" id="btnStop" data-i18n="stop">停止/匀速</button>
+          <button class="btn warn" id="btnHome" data-i18n="home">回零</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 定量注射页 -->
+    <section class="page" id="page-dispense">
+      <div class="card">
+        <div class="card-title" data-i18n="dispense_group">定量注射</div>
+        <div class="field-row">
+          <label data-i18n="volume">目标量</label>
+          <input type="number" id="inpVolume" step="0.001" value="100.0">
+          <span class="unit">μL</span>
+        </div>
+        <div class="hint" id="dispenseCalibHint">当前校正系数 1.0000：定量/多段按“目标量 ÷ 系数”补偿行程</div>
+        <button class="btn primary full" id="btnStart" data-i18n="start">开始注射</button>
+      </div>
+    </section>
+
+    <!-- 多段行程页 -->
+    <section class="page" id="page-multi">
+      <div class="card">
+        <div class="card-title" data-i18n="multi_group">多段行程</div>
+
+        <div class="field-row">
+          <label data-i18n="multi_vol">体积</label>
+          <input type="number" id="inpMultiVol" step="0.001" value="100.0">
+          <span class="unit">μL</span>
+        </div>
+        <div class="field-row">
+          <label data-i18n="multi_flow">流量</label>
+          <input type="number" id="inpMultiFlow" step="0.001" value="1000.0">
+          <span class="unit">μL/min</span>
+        </div>
+        <div class="field-row">
+          <label data-i18n="multi_dir">方向</label>
+          <select id="selMultiDir">
+            <option value="cw" data-i18n="cw">正转</option>
+            <option value="ccw" data-i18n="ccw">反转</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label data-i18n="multi_syringe">注射器内径</label>
+          <input type="number" id="inpMultiId" step="0.01" value="14.70">
+          <span class="unit">mm</span>
+        </div>
+
+        <div class="multi-list" id="multiList"></div>
+        <div class="jog-row">
+          <button class="btn" id="btnMultiAdd" data-i18n="multi_add">添加段</button>
+          <button class="btn" id="btnMultiClear" data-i18n="multi_clear">清空</button>
+          <button class="btn primary" id="btnMultiRun" data-i18n="multi_run">执行</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 流量校正页 -->
+    <section class="page" id="page-calib">
+      <div class="card">
+        <div class="card-title" data-i18n="calib_group">流量校正</div>
+        <div class="field-row">
+          <label data-i18n="calib_expected">期望量(μL)</label>
+          <input type="number" id="inpCalibExp" step="0.001" value="100.0">
+        </div>
+        <div class="field-row">
+          <label data-i18n="calib_actual">实际量(μL)</label>
+          <input type="number" id="inpCalibAct" step="0.001" value="100.0">
+        </div>
+        <div class="jog-row">
+          <button class="btn" id="btnCalibGo" data-i18n="calib_go">开始校正推出</button>
+          <button class="btn primary" id="btnCalibCompute" data-i18n="calib_compute">校正计算</button>
+        </div>
+        <div class="hint" id="calibResult">校正系数 = 1.0000（已启用）</div>
+        <div class="hint" data-i18n="calib_usage">校正推出始终使用基准行程；定量/多段自动套用当前注射器的校正系数。</div>
+      </div>
+    </section>
+
+    <!-- 设置页 -->
+    <section class="page" id="page-settings">
+      <div class="card">
+        <div class="card-title" data-i18n="status_group">状态详情</div>
+        <div class="status-grid">
+          <div class="status-item"><span data-i18n="status">状态</span><b id="valStatus">-</b></div>
+          <div class="status-item"><span data-i18n="direction">方向</span><b id="valDir">-</b></div>
+          <div class="status-item"><span data-i18n="position">位置</span><b id="valPos">-</b></div>
+          <div class="status-item"><span data-i18n="pulses">脉冲</span><b id="valPulse">-</b></div>
+          <div class="status-item"><span data-i18n="limit">限位</span><b id="valLimit">-</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" data-i18n="log_group">日志</div>
+        <div class="log" id="logBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部导航 -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="control"><span class="icon">🎛</span><span data-i18n="nav_control">控制</span></button>
+    <button class="nav-item" data-page="dispense"><span class="icon">💉</span><span data-i18n="nav_dispense">定量</span></button>
+    <button class="nav-item" data-page="multi"><span class="icon">📋</span><span data-i18n="nav_multi">多段</span></button>
+    <button class="nav-item" data-page="calib"><span class="icon">⚖️</span><span data-i18n="nav_calib">校正</span></button>
+    <button class="nav-item" data-page="settings"><span class="icon">⚙️</span><span data-i18n="nav_settings">设置</span></button>
+  </nav>
+
+  <script src="app.js?v=20261210-speedlimit"></script>
+</body>
+</html>
